@@ -74,7 +74,7 @@ export function HotelBookingsView({ user, requestedResourceCode }: { user: User;
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('')
-  const [cancelMessage, setCancelMessage] = useState('')
+  const [_cancelMessage, setCancelMessage] = useState('')
   const [editBookingId, setEditBookingId] = useState<string | null>(null)
   const [editGuestName, setEditGuestName] = useState('')
   const [editGuestEmail, setEditGuestEmail] = useState('')

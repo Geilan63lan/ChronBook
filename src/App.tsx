@@ -1,11 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { gsap } from 'gsap'
 import type { User } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { SettingsView } from './views/SettingsView'
-import { AvailabilityView } from './views/AvailabilityView'
-import { EventTypesView } from './views/EventTypesView'
-import { HotelBookingsView } from './views/HotelBookingsView'
 import './views/workspace.css'
 import {
   ArrowUpRight,
@@ -33,6 +29,11 @@ import {
 
 type EditableEvent = { id?: string; name: string; duration: string; bookings: number; accent: string }
 type TopPanel = 'search' | 'notifications' | null
+
+const SettingsView = lazy(() => import('./views/SettingsView').then(({ SettingsView }) => ({ default: SettingsView })))
+const AvailabilityView = lazy(() => import('./views/AvailabilityView').then(({ AvailabilityView }) => ({ default: AvailabilityView })))
+const EventTypesView = lazy(() => import('./views/EventTypesView').then(({ EventTypesView }) => ({ default: EventTypesView })))
+const HotelBookingsView = lazy(() => import('./views/HotelBookingsView').then(({ HotelBookingsView }) => ({ default: HotelBookingsView })))
 
 const eventAccents = ['coral', 'blue', 'mint', 'gold']
 const eventAccent = (id: string) => eventAccents[[...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % eventAccents.length]
@@ -255,7 +256,7 @@ function App() {
     try {
       await supabase.auth.resend({ type: 'signup', email: currentUser.email })
       setVerifyMessage('Verification email resent!')
-    } catch (error) {
+    } catch {
       setVerifyMessage('Failed to resend verification email.')
     }
   }
@@ -279,6 +280,12 @@ function App() {
 
   return (
     <div className="app-shell" ref={appRef}>
+      <div className="demo-banner" role="note" aria-label="Demo notice">
+        <div className="demo-banner-track" aria-hidden="true">
+          <span>this is a demo, not a live service</span>
+          <span>this is a demo, not a live service</span>
+        </div>
+      </div>
       <aside className={`sidebar reveal ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} onClick={() => { if (!window.matchMedia('(max-width: 680px)').matches) setSidebarCollapsed((collapsed) => !collapsed) }} onKeyDown={(event) => { if (!window.matchMedia('(max-width: 680px)').matches && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); setSidebarCollapsed((collapsed) => !collapsed) } }} tabIndex={0} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
         <div className="brand"><span className="brand-mark"><CalendarDays size={17} /></span><span className="brand-name">chronbook</span></div>
         <div className="profile-wrap" ref={profileWrapRef}>
@@ -313,6 +320,7 @@ function App() {
           </div>
         </header>
 
+        <Suspense fallback={<div className="auth-loading" aria-label="Loading workspace"><span className="brand-mark"><CalendarDays size={17} /></span></div>}>
         {activeView === 'Overview' ? <>
           <section className="page-heading reveal"><div><p className="eyebrow">HOTEL BOOKING WORKSPACE</p><h1>Make room for<br /><em>good stays.</em></h1><p className="lede">Reserve guest rooms and event halls across both floors.</p></div><div className="heading-actions"><span className="live-pulse"><i /> Live inventory</span><button className="primary-button" onClick={() => setActiveView('Bookings')}><Plus size={17} /> New reservation</button></div></section>
 
@@ -324,6 +332,7 @@ function App() {
 
           <section className="hotel-home-inventory panel reveal"><div className="panel-heading"><div><p className="section-kicker">ON PROPERTY</p><h2>Choose your space</h2><p>Select a room or hall to start a reservation.</p></div><button className="text-button" onClick={() => { setRequestedResourceCode(null); setActiveView('Bookings') }}>All spaces <ArrowUpRight size={15} /></button></div><div className="hotel-home-resource-grid">{hotelResourceCodes.map((code) => <button className="hotel-home-resource" key={code} onClick={() => { setRequestedResourceCode(code); setActiveView('Bookings') }}><span className="event-dot gold" /><strong>{code}</strong><small>{code.includes('EH') ? 'Event hall' : 'Guest room'}</small><ArrowRight size={14} /></button>)}</div></section>
         </> : activeView === 'Bookings' ? <HotelBookingsView user={currentUser} requestedResourceCode={requestedResourceCode} /> : activeView === 'Settings' ? <SettingsView user={currentUser} initialDisplayName={displayName} initialBookingSlug={bookingSlug} onDisplayNameChange={setDisplayName} onBookingSlugChange={setBookingSlug} adminSetupNeeded={adminSetupNeeded} /> : activeView === 'Availability' ? <AvailabilityView user={currentUser} /> : activeView === 'Event types' ? <EventTypesView user={currentUser} events={editableEvents} onEventsChange={setEditableEvents} loading={eventTypesLoading} message={eventTypesMessage} setMessage={setEventTypesMessage} /> : activeView === 'Admin' && isAdmin ? <AdminView events={editableEvents} setEvents={setEditableEvents} message={adminMessage} onSave={saveAdminEvents} signedInEmail={currentUser.email ?? ''} isAdmin={isAdmin} loading={eventTypesLoading} /> : <section className="placeholder-view"><div className="placeholder-icon"><Sparkles size={24} /></div><p className="eyebrow">ChronBook workspace</p><h1>{activeView}</h1><p className="lede">This workspace is ready for the next hotel workflow.</p><button className="primary-button" onClick={() => { setRequestedResourceCode(null); setActiveView('Bookings') }}><Plus size={17} /> New reservation</button></section>}
+        </Suspense>
       </main>
 
     </div>
