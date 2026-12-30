@@ -1,5 +1,13 @@
 {
   "framework": "vite",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/home", "destination": "/" },
+    { "source": "/bookings", "destination": "/" },
+    { "source": "/events", "destination": "/" },
+    { "source": "/availability", "destination": "/" },
+    { "source": "/admin", "destination": "/" },
+    { "source": "/settings", "destination": "/" }
+  ]
 }

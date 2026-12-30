@@ -23,6 +23,8 @@ Do not use `npm run dev` as the Vercel build command. It starts a local developm
 
 The current UI is a static frontend prototype, so it does not require environment variables. When the API and database are added, configure their server-only values in Vercel's Environment Variables settings and keep them out of `VITE_*` variables.
 
+The workspace supports direct links to `/home`, `/bookings`, `/events`, `/availability`, `/admin`, and `/settings`. Vercel rewrites these paths to the Vite app, which selects the corresponding view; the Admin view still requires Supabase authorization.
+
 ## Supabase setup
 
 Copy `.env.example` to `.env.local` if needed. The Vite client uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; add those same two values to Vercel's project environment settings. The browser client uses only the publishable key. Never add the Supabase secret/service-role key or a Postgres connection string to this Vite app.

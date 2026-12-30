@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { gsap } from 'gsap'
 import type { User } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
@@ -35,6 +35,22 @@ const AvailabilityView = lazy(() => import('./views/AvailabilityView').then(({ A
 const EventTypesView = lazy(() => import('./views/EventTypesView').then(({ EventTypesView }) => ({ default: EventTypesView })))
 const HotelBookingsView = lazy(() => import('./views/HotelBookingsView').then(({ HotelBookingsView }) => ({ default: HotelBookingsView })))
 
+const viewPaths: Record<string, string> = {
+  Home: '/home',
+  Bookings: '/bookings',
+  'Event types': '/events',
+  Availability: '/availability',
+  Admin: '/admin',
+  Settings: '/settings',
+}
+
+const pathViews = Object.fromEntries(Object.entries(viewPaths).map(([view, path]) => [path, view]))
+
+function getViewFromPath(pathname: string) {
+  const normalizedPath = pathname.replace(/\/+$/, '').toLowerCase() || '/'
+  return normalizedPath === '/' ? 'Home' : pathViews[normalizedPath] ?? null
+}
+
 const eventAccents = ['coral', 'blue', 'mint', 'gold']
 const eventAccent = (id: string) => eventAccents[[...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % eventAccents.length]
 const hotelResourceCodes = [
@@ -53,7 +69,7 @@ function App() {
   const [displayName, setDisplayName] = useState('')
   const [bookingSlug, setBookingSlug] = useState('')
   const [authLoading, setAuthLoading] = useState(true)
-  const [activeView, setActiveView] = useState('Overview')
+  const [activeView, setActiveView] = useState(() => getViewFromPath(window.location.pathname) ?? 'Home')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [topPanel, setTopPanel] = useState<TopPanel>(null)
@@ -71,6 +87,29 @@ function App() {
   const [emailVerified, setEmailVerified] = useState(false)
   const [verifyMessage, setVerifyMessage] = useState('')
   const [verifyBusy, setVerifyBusy] = useState(false)
+
+  const navigateToView = useCallback((view: string, replace = false) => {
+    const path = viewPaths[view] ?? viewPaths.Home
+    if (window.location.pathname !== path) {
+      window.history[replace ? 'replaceState' : 'pushState']({}, '', path)
+    }
+    setActiveView(viewPaths[view] ? view : 'Home')
+  }, [])
+
+  useEffect(() => {
+    const syncRoute = () => {
+      const view = getViewFromPath(window.location.pathname)
+      const canonicalPath = view ? viewPaths[view] : viewPaths.Home
+      if (window.location.pathname !== canonicalPath) {
+        window.history.replaceState({}, '', `${canonicalPath}${window.location.search}${window.location.hash}`)
+      }
+      setActiveView(view ?? 'Home')
+    }
+
+    syncRoute()
+    window.addEventListener('popstate', syncRoute)
+    return () => window.removeEventListener('popstate', syncRoute)
+  }, [])
 
 
   useEffect(() => {
@@ -116,8 +155,8 @@ function App() {
   }, [currentUser])
 
   useEffect(() => {
-    if (activeView === 'Admin' && adminRoleLoaded && !isAdmin) setActiveView('Overview')
-  }, [activeView, adminRoleLoaded, isAdmin])
+    if (activeView === 'Admin' && adminRoleLoaded && !isAdmin) navigateToView('Home', true)
+  }, [activeView, adminRoleLoaded, isAdmin, navigateToView])
 
   useEffect(() => {
     const client = supabase
@@ -289,17 +328,17 @@ function App() {
         <div className="brand"><span className="brand-mark"><CalendarDays size={17} /></span><span className="brand-name">chronbook</span></div>
         <div className="profile-wrap" ref={profileWrapRef}>
           <button className="workspace-switcher" onClick={(event) => { event.stopPropagation(); if (sidebarCollapsed) { setSidebarCollapsed(false); setProfileMenuOpen(true) } else setProfileMenuOpen((open) => !open) }} aria-expanded={profileMenuOpen} aria-haspopup="menu"><UserAvatar url={avatarUrl} fallback={currentUser.email?.slice(0, 1) ?? 'C'} /><span className="workspace-name">{displayName || currentUser.email}</span><ChevronDown size={15} /></button>
-          {profileMenuOpen && <div className="profile-menu" role="menu" onClick={(event) => event.stopPropagation()}><div className="profile-menu-heading"><strong>{displayName || 'ChronBook account'}</strong><span>{currentUser.email}</span></div><label className="profile-menu-action" role="menuitem"><Camera size={15} /><span>{avatarBusy ? 'Uploading picture…' : 'Change profile picture'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={avatarBusy} /></label>{avatarMessage && <p className="avatar-message" role="status">{avatarMessage}</p>}<button role="menuitem" onClick={() => { setActiveView('Settings'); setProfileMenuOpen(false) }}><Settings2 size={15} /> Account settings</button>{isAdmin && <button role="menuitem" onClick={() => { setActiveView('Admin'); setProfileMenuOpen(false) }}><ShieldCheck size={15} /> Admin workspace</button>}<button role="menuitem" onClick={async () => { await supabase?.auth.signOut(); setProfileMenuOpen(false) }}><LogOut size={15} /> Sign out</button></div>}
+          {profileMenuOpen && <div className="profile-menu" role="menu" onClick={(event) => event.stopPropagation()}><div className="profile-menu-heading"><strong>{displayName || 'ChronBook account'}</strong><span>{currentUser.email}</span></div><label className="profile-menu-action" role="menuitem"><Camera size={15} /><span>{avatarBusy ? 'Uploading picture…' : 'Change profile picture'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={avatarBusy} /></label>{avatarMessage && <p className="avatar-message" role="status">{avatarMessage}</p>}<button role="menuitem" onClick={() => { navigateToView('Settings'); setProfileMenuOpen(false) }}><Settings2 size={15} /> Account settings</button>{isAdmin && <button role="menuitem" onClick={() => { navigateToView('Admin'); setProfileMenuOpen(false) }}><ShieldCheck size={15} /> Admin workspace</button>}<button role="menuitem" onClick={async () => { await supabase?.auth.signOut(); setProfileMenuOpen(false) }}><LogOut size={15} /> Sign out</button></div>}
         </div>
         <nav className="nav-list" aria-label="Primary navigation">
-          <NavItem icon={<LayoutDashboard size={17} />} label="Overview" active={activeView === 'Overview'} onClick={() => { setActiveView('Overview'); setMobileNavOpen(false) }} />
-          <NavItem icon={<CalendarDays size={17} />} label="Bookings" active={activeView === 'Bookings'} onClick={() => { setActiveView('Bookings'); setMobileNavOpen(false) }} badge="24" />
-          <NavItem icon={<Clock3 size={17} />} label="Availability" active={activeView === 'Availability'} onClick={() => { setActiveView('Availability'); setMobileNavOpen(false) }} />
-          <NavItem icon={<Users size={17} />} label="Event types" active={activeView === 'Event types'} onClick={() => { setActiveView('Event types'); setMobileNavOpen(false) }} />
-          {isAdmin && <NavItem icon={<ShieldCheck size={17} />} label="Admin" active={activeView === 'Admin'} onClick={() => { setActiveView('Admin'); setMobileNavOpen(false) }} />}
+          <NavItem icon={<LayoutDashboard size={17} />} label="Home" active={activeView === 'Home'} onClick={() => { navigateToView('Home'); setMobileNavOpen(false) }} />
+          <NavItem icon={<CalendarDays size={17} />} label="Bookings" active={activeView === 'Bookings'} onClick={() => { navigateToView('Bookings'); setMobileNavOpen(false) }} badge="24" />
+          <NavItem icon={<Clock3 size={17} />} label="Availability" active={activeView === 'Availability'} onClick={() => { navigateToView('Availability'); setMobileNavOpen(false) }} />
+          <NavItem icon={<Users size={17} />} label="Events" active={activeView === 'Event types'} onClick={() => { navigateToView('Event types'); setMobileNavOpen(false) }} />
+          {isAdmin && <NavItem icon={<ShieldCheck size={17} />} label="Admin" active={activeView === 'Admin'} onClick={() => { navigateToView('Admin'); setMobileNavOpen(false) }} />}
         </nav>
         <div className="sidebar-bottom">
-          <NavItem icon={<Settings2 size={17} />} label="Settings" active={activeView === 'Settings'} onClick={() => { setActiveView('Settings'); setMobileNavOpen(false) }} />
+          <NavItem icon={<Settings2 size={17} />} label="Settings" active={activeView === 'Settings'} onClick={() => { navigateToView('Settings'); setMobileNavOpen(false) }} />
           <NavItem icon={<LogOut size={17} />} label="Sign out" active={false} onClick={() => { void supabase?.auth.signOut(); setProfileMenuOpen(false); setMobileNavOpen(false) }} />
           <div className="security-note"><LockKeyhole size={15} /><span>Secure workspace<br /><small>Protected by default</small></span></div>
           <div className="sidebar-footer"><span>ChronBook beta</span><span>v0.1</span></div>
@@ -314,14 +353,14 @@ function App() {
           <div className="top-actions" ref={topActionsRef}>
             <button className="icon-button" aria-label="Search" aria-expanded={topPanel === 'search'} onClick={() => setTopPanel((panel) => panel === 'search' ? null : 'search')}><Search size={18} /></button>
             <button className="icon-button notification" aria-label="Notifications" aria-expanded={topPanel === 'notifications'} onClick={() => setTopPanel((panel) => panel === 'notifications' ? null : 'notifications')}><Bell size={18} /><span /></button>
-            {topPanel === 'search' && <div className="top-popover search-popover"><label><Search size={16} /><input autoFocus value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search hotel spaces and event types" /></label>{searchTerm.trim() ? <div className="top-popover-results">{hotelResourceCodes.filter((code) => code.toLowerCase().includes(searchTerm.toLowerCase())).map((code) => <button key={code} onClick={() => { setRequestedResourceCode(code); setActiveView('Bookings'); setTopPanel(null) }}><span className="event-dot gold" /><span><strong>{code}</strong><small>{code.includes('EH') ? 'Event hall' : 'Guest room'}</small></span></button>)}{editableEvents.filter((event) => event.name.toLowerCase().includes(searchTerm.toLowerCase())).map((event) => <button key={event.id ?? event.name} onClick={() => { setActiveView('Event types'); setTopPanel(null) }}><span className={`event-dot ${event.accent}`} /><span><strong>{event.name}</strong><small>Event type · {event.duration}</small></span></button>)}{!hotelResourceCodes.some((code) => code.toLowerCase().includes(searchTerm.toLowerCase())) && !editableEvents.some((event) => event.name.toLowerCase().includes(searchTerm.toLowerCase())) && <p className="top-popover-empty">No matching rooms, halls, or event types.</p>}</div> : <p className="top-popover-empty">Search rooms, event halls, and event types.</p>}</div>}
-            {topPanel === 'notifications' && <div className="top-popover notification-popover"><p className="section-kicker">HOTEL RESERVATIONS</p><strong>Reservations are confirmed when the space is available.</strong><p className="top-popover-empty">Open Bookings to reserve a room or event hall.</p><button className="popover-footer-action" onClick={() => { setActiveView('Bookings'); setTopPanel(null) }}>Browse spaces <ArrowUpRight size={14} /></button></div>}
+            {topPanel === 'search' && <div className="top-popover search-popover"><label><Search size={16} /><input autoFocus value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search hotel spaces and event types" /></label>{searchTerm.trim() ? <div className="top-popover-results">{hotelResourceCodes.filter((code) => code.toLowerCase().includes(searchTerm.toLowerCase())).map((code) => <button key={code} onClick={() => { setRequestedResourceCode(code); navigateToView('Bookings'); setTopPanel(null) }}><span className="event-dot gold" /><span><strong>{code}</strong><small>{code.includes('EH') ? 'Event hall' : 'Guest room'}</small></span></button>)}{editableEvents.filter((event) => event.name.toLowerCase().includes(searchTerm.toLowerCase())).map((event) => <button key={event.id ?? event.name} onClick={() => { navigateToView('Event types'); setTopPanel(null) }}><span className={`event-dot ${event.accent}`} /><span><strong>{event.name}</strong><small>Event type · {event.duration}</small></span></button>)}{!hotelResourceCodes.some((code) => code.toLowerCase().includes(searchTerm.toLowerCase())) && !editableEvents.some((event) => event.name.toLowerCase().includes(searchTerm.toLowerCase())) && <p className="top-popover-empty">No matching rooms, halls, or event types.</p>}</div> : <p className="top-popover-empty">Search rooms, event halls, and event types.</p>}</div>}
+            {topPanel === 'notifications' && <div className="top-popover notification-popover"><p className="section-kicker">HOTEL RESERVATIONS</p><strong>Reservations are confirmed when the space is available.</strong><p className="top-popover-empty">Open Bookings to reserve a room or event hall.</p><button className="popover-footer-action" onClick={() => { navigateToView('Bookings'); setTopPanel(null) }}>Browse spaces <ArrowUpRight size={14} /></button></div>}
           </div>
         </header>
 
         <Suspense fallback={<div className="auth-loading" aria-label="Loading workspace"><span className="brand-mark"><CalendarDays size={17} /></span></div>}>
-        {activeView === 'Overview' ? <>
-          <section className="page-heading reveal"><div><p className="eyebrow">HOTEL BOOKING WORKSPACE</p><h1>Make room for<br /><em>good stays.</em></h1><p className="lede">Reserve guest rooms and event halls across both floors.</p></div><div className="heading-actions"><span className="live-pulse"><i /> Live inventory</span><button className="primary-button" onClick={() => setActiveView('Bookings')}><Plus size={17} /> New reservation</button></div></section>
+        {activeView === 'Home' ? <>
+          <section className="page-heading reveal"><div><p className="eyebrow">HOTEL BOOKING WORKSPACE</p><h1>Make room for<br /><em>good stays.</em></h1><p className="lede">Reserve guest rooms and event halls across both floors.</p></div><div className="heading-actions"><span className="live-pulse"><i /> Live inventory</span><button className="primary-button" onClick={() => navigateToView('Bookings')}><Plus size={17} /> New reservation</button></div></section>
 
           <section className="stats-grid reveal" aria-label="Hotel inventory">
             <StatCard label="Guest rooms" value="10" trend="2 floors" detail="5 rooms per floor" icon={<DoorOpen size={18} />} />
@@ -329,8 +368,8 @@ function App() {
             <StatCard label="Bookable spaces" value="12" trend="Rooms + halls" detail="Overlap protected" icon={<Check size={18} />} />
           </section>
 
-          <section className="hotel-home-inventory panel reveal"><div className="panel-heading"><div><p className="section-kicker">ON PROPERTY</p><h2>Choose your space</h2><p>Select a room or hall to start a reservation.</p></div><button className="text-button" onClick={() => { setRequestedResourceCode(null); setActiveView('Bookings') }}>All spaces <ArrowUpRight size={15} /></button></div><div className="hotel-home-resource-grid">{hotelResourceCodes.map((code) => <button className="hotel-home-resource" key={code} onClick={() => { setRequestedResourceCode(code); setActiveView('Bookings') }}><span className="event-dot gold" /><strong>{code}</strong><small>{code.includes('EH') ? 'Event hall' : 'Guest room'}</small><ArrowRight size={14} /></button>)}</div></section>
-        </> : activeView === 'Bookings' ? <HotelBookingsView user={currentUser} requestedResourceCode={requestedResourceCode} /> : activeView === 'Settings' ? <SettingsView user={currentUser} initialDisplayName={displayName} initialBookingSlug={bookingSlug} onDisplayNameChange={setDisplayName} onBookingSlugChange={setBookingSlug} adminSetupNeeded={adminSetupNeeded} /> : activeView === 'Availability' ? <AvailabilityView user={currentUser} /> : activeView === 'Event types' ? <EventTypesView user={currentUser} events={editableEvents} onEventsChange={setEditableEvents} loading={eventTypesLoading} message={eventTypesMessage} setMessage={setEventTypesMessage} /> : activeView === 'Admin' && isAdmin ? <AdminView events={editableEvents} setEvents={setEditableEvents} message={adminMessage} onSave={saveAdminEvents} signedInEmail={currentUser.email ?? ''} isAdmin={isAdmin} loading={eventTypesLoading} /> : <section className="placeholder-view"><div className="placeholder-icon"><Sparkles size={24} /></div><p className="eyebrow">ChronBook workspace</p><h1>{activeView}</h1><p className="lede">This workspace is ready for the next hotel workflow.</p><button className="primary-button" onClick={() => { setRequestedResourceCode(null); setActiveView('Bookings') }}><Plus size={17} /> New reservation</button></section>}
+          <section className="hotel-home-inventory panel reveal"><div className="panel-heading"><div><p className="section-kicker">ON PROPERTY</p><h2>Choose your space</h2><p>Select a room or hall to start a reservation.</p></div><button className="text-button" onClick={() => { setRequestedResourceCode(null); navigateToView('Bookings') }}>All spaces <ArrowUpRight size={15} /></button></div><div className="hotel-home-resource-grid">{hotelResourceCodes.map((code) => <button className="hotel-home-resource" key={code} onClick={() => { setRequestedResourceCode(code); navigateToView('Bookings') }}><span className="event-dot gold" /><strong>{code}</strong><small>{code.includes('EH') ? 'Event hall' : 'Guest room'}</small><ArrowRight size={14} /></button>)}</div></section>
+        </> : activeView === 'Bookings' ? <HotelBookingsView user={currentUser} requestedResourceCode={requestedResourceCode} /> : activeView === 'Settings' ? <SettingsView user={currentUser} initialDisplayName={displayName} initialBookingSlug={bookingSlug} onDisplayNameChange={setDisplayName} onBookingSlugChange={setBookingSlug} adminSetupNeeded={adminSetupNeeded} /> : activeView === 'Availability' ? <AvailabilityView user={currentUser} /> : activeView === 'Event types' ? <EventTypesView user={currentUser} events={editableEvents} onEventsChange={setEditableEvents} loading={eventTypesLoading} message={eventTypesMessage} setMessage={setEventTypesMessage} /> : activeView === 'Admin' && isAdmin ? <AdminView events={editableEvents} setEvents={setEditableEvents} message={adminMessage} onSave={saveAdminEvents} signedInEmail={currentUser.email ?? ''} isAdmin={isAdmin} loading={eventTypesLoading} /> : <section className="placeholder-view"><div className="placeholder-icon"><Sparkles size={24} /></div><p className="eyebrow">ChronBook workspace</p><h1>{activeView}</h1><p className="lede">This workspace is ready for the next hotel workflow.</p><button className="primary-button" onClick={() => { setRequestedResourceCode(null); navigateToView('Bookings') }}><Plus size={17} /> New reservation</button></section>}
         </Suspense>
       </main>
 
