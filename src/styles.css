@@ -288,6 +288,11 @@ html, body { background: var(--paper, #f0f0e8); }
 .auth-submit { display:flex; align-items:center; justify-content:space-between; min-height:44px; margin-top:12px; padding:0 14px; border:1px solid #17191b; border-radius:4px; color:#17191b; background:var(--lime); font-size:12px; font-weight:700; }
 .auth-submit:hover { background:#c7e45c; }
 .auth-submit.disabled { cursor:not-allowed; opacity:.55; }
+.auth-submit:disabled, .email-verification-resend:disabled { cursor:not-allowed; opacity:.6; }
+.verification-pending { margin-top:23px; padding:16px; border:1px solid #d9dbd0; border-radius:5px; background:#f7f7f1; }
+.verification-pending h3 { margin:0; color:#20232b; font-family:Syne,sans-serif; font-size:16px; }
+.verification-pending p { margin:8px 0 0; color:#777d75; font-size:11px; line-height:1.55; }
+.verification-back { display:block; margin:14px auto 0; }
 .auth-message { margin:14px 0 0; color:#526b50; font-size:11px; line-height:1.5; }
 .auth-message.warning { color:#9a623e; }
 .auth-trust { display:flex; align-items:center; gap:8px; margin-top:23px; padding-top:17px; border-top:1px solid #d9dbd0; color:#82877f; font-size:10px; }

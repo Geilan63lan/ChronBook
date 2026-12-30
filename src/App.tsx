@@ -70,6 +70,7 @@ function App() {
   const [eventTypesMessage, setEventTypesMessage] = useState('')
   const [emailVerified, setEmailVerified] = useState(false)
   const [verifyMessage, setVerifyMessage] = useState('')
+  const [verifyBusy, setVerifyBusy] = useState(false)
 
 
   useEffect(() => {
@@ -179,13 +180,7 @@ function App() {
       setEmailVerified(false)
       return
     }
-    // Check if email is confirmed
-    const isConfirmed = !!currentUser.email_confirmed_at
-    setEmailVerified(isConfirmed)
-    if (!isConfirmed) {
-      // Optionally, we can sign out the user or restrict access
-      // For now, we just set the state and handle it in the UI
-    }
+    setEmailVerified(Boolean(currentUser.email_confirmed_at))
   }, [currentUser])
 
   const uploadAvatar = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -253,11 +248,15 @@ function App() {
 
   const resendVerificationEmail = async () => {
     if (!supabase || !currentUser?.email) return
+    setVerifyBusy(true)
+    setVerifyMessage('')
     try {
-      await supabase.auth.resend({ type: 'signup', email: currentUser.email })
-      setVerifyMessage('Verification email resent!')
-    } catch {
-      setVerifyMessage('Failed to resend verification email.')
+      const { error } = await supabase.auth.resend({ type: 'signup', email: currentUser.email })
+      setVerifyMessage(error?.message ?? 'Verification email sent. Check your inbox and spam folder.')
+    } catch (error) {
+      setVerifyMessage(error instanceof Error ? error.message : 'Could not resend the verification email.')
+    } finally {
+      setVerifyBusy(false)
     }
   }
 
@@ -268,10 +267,10 @@ function App() {
       <div className="email-verification-required">
         <div className="email-verification-content">
           <h2>Email verification required</h2>
-          <p>Please check your email and click the verification link to continue.</p>
+          <p>Check {currentUser.email ? <strong>{currentUser.email}</strong> : 'your email'} and click the verification link to continue.</p>
           {verifyMessage && <p className="email-verification-message">{verifyMessage}</p>}
-          <button className="email-verification-resend" onClick={resendVerificationEmail}>
-            Resend verification email
+          <button className="email-verification-resend" onClick={resendVerificationEmail} disabled={verifyBusy}>
+            {verifyBusy ? 'Sending…' : 'Resend verification email'}
           </button>
         </div>
       </div>
@@ -351,6 +350,7 @@ function AuthLanding({ configured }: { configured: boolean }) {
   const [passwordVisible, setPasswordVisible] = useState(false)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [verificationPending, setVerificationPending] = useState(false)
 
   useEffect(() => {
     if (!landingRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -366,11 +366,49 @@ function AuthLanding({ configured }: { configured: boolean }) {
     if (!supabase) return setMessage('Supabase is not configured. Add the VITE_SUPABASE settings and restart the dev server.')
     setBusy(true)
     setMessage('')
-    const result = mode === 'sign-in'
-      ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password })
-    setBusy(false)
-    setMessage(result.error?.message ?? (mode === 'sign-up' ? 'Account created. Check your email to verify it, then sign in.' : 'Signed in.'))
+    try {
+      if (mode === 'sign-in') {
+        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        setMessage(error?.message ?? 'Signed in.')
+        return
+      }
+
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: window.location.origin },
+      })
+      if (error) {
+        setMessage(error.message)
+        return
+      }
+
+      if (data.user?.email_confirmed_at) {
+        setMode('sign-in')
+        setMessage('Your email is already confirmed. Sign in to continue.')
+        return
+      }
+
+      setVerificationPending(true)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to complete the account request.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const resendSignupVerification = async () => {
+    if (!supabase) return setMessage('Supabase is not configured.')
+    setBusy(true)
+    setMessage('')
+    try {
+      const { error } = await supabase.auth.resend({ type: 'signup', email })
+      setMessage(error?.message ?? 'Verification email sent. Check your inbox and spam folder.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not resend the verification email.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const resetPassword = async () => {
@@ -391,14 +429,24 @@ function AuthLanding({ configured }: { configured: boolean }) {
     <section className="auth-form-side">
       <div className="login-panel">
         <p className="auth-kicker">ACCOUNT ACCESS</p><h2>{mode === 'sign-in' ? 'Welcome back.' : 'Create your account.'}</h2><p className="auth-subtitle">{mode === 'sign-in' ? 'Sign in to continue to your workspace.' : 'Start organizing your schedule with ChronBook.'}</p>
-        <div className="auth-tabs" role="tablist" aria-label="Account access mode"><button type="button" role="tab" aria-selected={mode === 'sign-in'} className={mode === 'sign-in' ? 'selected' : ''} onClick={() => { setMode('sign-in'); setMessage('') }}>Sign in</button><button type="button" role="tab" aria-selected={mode === 'sign-up'} className={mode === 'sign-up' ? 'selected' : ''} onClick={() => { setMode('sign-up'); setMessage('') }}>Create account</button></div>
-        <form className="auth-form" onSubmit={submit}>
-          <label htmlFor="auth-email">Email address</label><input id="auth-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
-          <div className="password-label"><label htmlFor="auth-password">Password</label>{mode === 'sign-in' && <button type="button" className="quiet-link" onClick={resetPassword} disabled={busy}>Forgot password?</button>}</div>
-          <div className="password-input"><input id="auth-password" type={passwordVisible ? 'text' : 'password'} autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" /><button type="button" className="password-toggle" onClick={() => setPasswordVisible((visible) => !visible)} aria-label={passwordVisible ? 'Hide password' : 'Show password'}>{passwordVisible ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
-          <button className="auth-submit" type="submit" disabled={busy || !configured}>{busy ? 'Working…' : mode === 'sign-in' ? 'Sign in to ChronBook' : 'Create account'}<ArrowRight size={17} /></button>
-        </form>
-        {message && <p className="auth-message" role="status">{message}</p>}
+        {verificationPending ? <>
+          <div className="verification-pending" role="status">
+            <h3>Check your inbox</h3>
+            <p>If this address can be registered, Supabase will send a confirmation link to <strong>{email}</strong>. You must confirm it before signing in.</p>
+          </div>
+          <button className="auth-submit" type="button" onClick={resendSignupVerification} disabled={busy || !configured}>{busy ? 'Sending…' : 'Resend verification email'}<ArrowRight size={17} /></button>
+          <button className="quiet-link verification-back" type="button" onClick={() => { setVerificationPending(false); setMode('sign-in'); setMessage('') }}>Back to sign in</button>
+          {message && <p className="auth-message" role="status">{message}</p>}
+        </> : <>
+          <div className="auth-tabs" role="tablist" aria-label="Account access mode"><button type="button" role="tab" aria-selected={mode === 'sign-in'} className={mode === 'sign-in' ? 'selected' : ''} onClick={() => { setMode('sign-in'); setMessage('') }}>Sign in</button><button type="button" role="tab" aria-selected={mode === 'sign-up'} className={mode === 'sign-up' ? 'selected' : ''} onClick={() => { setMode('sign-up'); setMessage('') }}>Create account</button></div>
+          <form className="auth-form" onSubmit={submit}>
+            <label htmlFor="auth-email">Email address</label><input id="auth-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
+            <div className="password-label"><label htmlFor="auth-password">Password</label>{mode === 'sign-in' && <button type="button" className="quiet-link" onClick={resetPassword} disabled={busy}>Forgot password?</button>}</div>
+            <div className="password-input"><input id="auth-password" type={passwordVisible ? 'text' : 'password'} autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" /><button type="button" className="password-toggle" onClick={() => setPasswordVisible((visible) => !visible)} aria-label={passwordVisible ? 'Hide password' : 'Show password'}>{passwordVisible ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+            <button className="auth-submit" type="submit" disabled={busy || !configured}>{busy ? 'Working…' : mode === 'sign-in' ? 'Sign in to ChronBook' : 'Create account'}<ArrowRight size={17} /></button>
+          </form>
+          {message && <p className="auth-message" role="status">{message}</p>}
+        </>}
         {!configured && <p className="auth-message warning" role="status">Supabase credentials are missing. Add them to `.env.local` to enable login.</p>}
         <div className="auth-trust"><LockKeyhole size={14} /><span>Your account is protected by Supabase authentication.</span></div>
       </div>
