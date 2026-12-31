@@ -113,7 +113,7 @@ function App() {
 
 
   useEffect(() => {
-    if (!appRef.current) return
+    if (!appRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const context = gsap.context(() => {
       gsap.from('.reveal', { y: 18, opacity: 0, duration: 0.7, stagger: 0.08, ease: 'power3.out' })
       gsap.from('.timeline-line', { scaleY: 0, transformOrigin: 'top', duration: 1.1, delay: 0.25, ease: 'power3.out' })
@@ -359,6 +359,7 @@ function App() {
         </header>
 
         <Suspense fallback={<div className="auth-loading" aria-label="Loading workspace"><span className="brand-mark"><CalendarDays size={17} /></span></div>}>
+        <div className="route-transition" key={activeView}>
         {activeView === 'Home' ? <>
           <section className="page-heading reveal"><div><p className="eyebrow">HOTEL BOOKING WORKSPACE</p><h1>Make room for<br /><em>good stays.</em></h1><p className="lede">Reserve guest rooms and event halls across both floors.</p></div><div className="heading-actions"><span className="live-pulse"><i /> Live inventory</span><button className="primary-button" onClick={() => navigateToView('Bookings')}><Plus size={17} /> New reservation</button></div></section>
 
@@ -370,6 +371,7 @@ function App() {
 
           <section className="hotel-home-inventory panel reveal"><div className="panel-heading"><div><p className="section-kicker">ON PROPERTY</p><h2>Choose your space</h2><p>Select a room or hall to start a reservation.</p></div><button className="text-button" onClick={() => { setRequestedResourceCode(null); navigateToView('Bookings') }}>All spaces <ArrowUpRight size={15} /></button></div><div className="hotel-home-resource-grid">{hotelResourceCodes.map((code) => <button className="hotel-home-resource" key={code} onClick={() => { setRequestedResourceCode(code); navigateToView('Bookings') }}><span className="event-dot gold" /><strong>{code}</strong><small>{code.includes('EH') ? 'Event hall' : 'Guest room'}</small><ArrowRight size={14} /></button>)}</div></section>
         </> : activeView === 'Bookings' ? <HotelBookingsView user={currentUser} requestedResourceCode={requestedResourceCode} /> : activeView === 'Settings' ? <SettingsView user={currentUser} initialDisplayName={displayName} initialBookingSlug={bookingSlug} onDisplayNameChange={setDisplayName} onBookingSlugChange={setBookingSlug} adminSetupNeeded={adminSetupNeeded} /> : activeView === 'Availability' ? <AvailabilityView user={currentUser} /> : activeView === 'Event types' ? <EventTypesView user={currentUser} events={editableEvents} onEventsChange={setEditableEvents} loading={eventTypesLoading} message={eventTypesMessage} setMessage={setEventTypesMessage} /> : activeView === 'Admin' && isAdmin ? <AdminView events={editableEvents} setEvents={setEditableEvents} message={adminMessage} onSave={saveAdminEvents} signedInEmail={currentUser.email ?? ''} isAdmin={isAdmin} loading={eventTypesLoading} /> : <section className="placeholder-view"><div className="placeholder-icon"><Sparkles size={24} /></div><p className="eyebrow">ChronBook workspace</p><h1>{activeView}</h1><p className="lede">This workspace is ready for the next hotel workflow.</p><button className="primary-button" onClick={() => { setRequestedResourceCode(null); navigateToView('Bookings') }}><Plus size={17} /> New reservation</button></section>}
+        </div>
         </Suspense>
       </main>
 

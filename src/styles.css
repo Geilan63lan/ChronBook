@@ -376,6 +376,151 @@ html, body { background: var(--paper, #f0f0e8); }
     background:#c5e258;
   }
 }
+
+/* ChronBook palette and motion polish */
+:root {
+  color-scheme: light;
+  --ink: #191b1a;
+  --muted: #73766f;
+  --line: rgba(25, 27, 26, .12);
+  --paper: #f5f4ee;
+  --lime: #d5f36a;
+  --violet: #7966d8;
+  --sage: #a9c6a7;
+  --stone: #a6a69d;
+  --coral: var(--violet);
+  --blue: var(--violet);
+  --mint: var(--sage);
+  --gold: var(--sage);
+  font-synthesis: none;
+}
+
+html { scroll-behavior: smooth; }
+body { color: var(--ink); background: var(--paper); }
+.app-shell { background: var(--paper); }
+.sidebar { background: var(--ink); border-color: rgba(245, 244, 238, .1); }
+.brand-mark { color: var(--ink); background: var(--lime); }
+.workspace-switcher { border-color: rgba(245, 244, 238, .12); background: rgba(255,255,255,.055); }
+.nav-item { border-radius: 9px; transition: color .2s ease, background .2s ease, transform .2s ease; }
+.nav-item.active { color: var(--ink); background: var(--lime); }
+.nav-item:active { transform: scale(.98); }
+.security-note { color: var(--sage); border-color: rgba(169,198,167,.24); background: rgba(169,198,167,.09); }
+.security-note small { color: rgba(169,198,167,.74); }
+.main-content { background: radial-gradient(ellipse at 86% 0%, rgba(121,102,216,.055), transparent 34%), var(--paper); }
+.topbar { border-color: var(--line); }
+.breadcrumbs strong { color: var(--ink); }
+.page-heading h1 em { color: var(--violet); }
+.eyebrow { color: #777970; }
+.sidebar-footer { color: var(--stone); }
+.lede { color: #676b63; }
+.live-pulse i { background: var(--sage); box-shadow: 0 0 0 4px rgba(169,198,167,.24); }
+.primary-button, .hotel-submit, .event-create > .primary-button, .settings-actions .primary-button {
+  border-color: var(--ink);
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--lime);
+  transition: background .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.primary-button:hover, .hotel-submit:hover, .event-create > .primary-button:hover, .settings-actions .primary-button:hover {
+  background: #c9e85b;
+  box-shadow: 0 5px 14px rgba(25,27,26,.12);
+  transform: translateY(-1px);
+}
+.primary-button:active { transform: translateY(0) scale(.98); }
+.stat-card, .panel, .hotel-home-resource, .inventory-tile {
+  border-color: var(--line);
+  border-radius: 15px;
+  background: rgba(255,255,252,.82);
+  box-shadow: 0 5px 20px rgba(25,27,26,.035);
+  transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease, background .22s ease;
+}
+.stat-card { padding: 21px 22px; }
+.stat-icon, .placeholder-icon, .event-create-icon { color: var(--ink); background: var(--lime); }
+.trend, .workspace-message, .save-event-button { color: #58795d; }
+.section-kicker, .text-button, .popover-footer-action { color: var(--violet) !important; }
+.share-panel { border-color: #292a35; background: #292a35; }
+.share-icon { color: var(--lime); }
+.filter-chip.selected, .filter-chip:hover { border-color: rgba(121,102,216,.4); color: var(--ink); background: rgba(121,102,216,.08); }
+.status-confirmed { color: #48684c; background: rgba(169,198,167,.28); }
+.event-panel { border-radius: 15px; background: rgba(169,198,167,.16); }
+.workspace-view-heading h1 { color: var(--ink); }
+.settings-section, .availability-section, .event-management, .event-create, .hotel-reservation-form, .hotel-inventory, .hotel-reservations {
+  border-radius: 15px;
+}
+.settings-field input:focus, .settings-field select:focus, .hotel-field input:focus, .hotel-field select:focus,
+.managed-event-row input:focus, .time-range input:focus {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px rgba(121,102,216,.13);
+}
+.settings-toggle input:checked + i { background: var(--sage); }
+.day-toggle input:checked + i { border-color: #6d8e6e; background: var(--sage); }
+.settings-avatar { color: var(--ink); background: var(--lime); }
+.hotel-home-resource:hover, .inventory-tile:hover { border-color: var(--violet); background: #fff; }
+.inventory-tile.selected { border-color: var(--violet); background: rgba(121,102,216,.08); box-shadow: inset 0 0 0 1px rgba(121,102,216,.22); }
+.route-transition { animation: route-enter .34s cubic-bezier(.2,.75,.25,1) both; }
+.profile-menu, .top-popover, .modal {
+  border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(25,27,26,.17);
+}
+.profile-menu, .top-popover { transform-origin: top right; animation: surface-enter .18s cubic-bezier(.2,.75,.25,1) both; }
+.auth-story {
+  background: radial-gradient(ellipse at 18% 80%, rgba(121,102,216,.12), transparent 42%), var(--ink);
+}
+.auth-story::before {
+  background-image: linear-gradient(rgba(213,243,106,.1) 1px, transparent 1px), linear-gradient(90deg,rgba(213,243,106,.1) 1px, transparent 1px);
+}
+.login-panel {
+  max-width: 448px;
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255,255,252,.86);
+  box-shadow: 0 16px 48px rgba(25,27,26,.065);
+}
+.auth-tabs { border-radius: 9px; }
+.auth-tabs button { border-radius: 7px; transition: background .2s ease, color .2s ease, box-shadow .2s ease; }
+.auth-form > input, .password-input { border-radius: 8px; }
+.auth-story-copy h1 em { color: var(--lime); }
+.auth-form-side { background: var(--paper); }
+.auth-submit { border-radius: 9px; }
+.email-verification-required { background: var(--paper); }
+.email-verification-content { border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 50px rgba(25,27,26,.1); }
+.email-verification-resend { border-radius: 9px; color: var(--ink); background: var(--lime); }
+.email-verification-resend:hover { background: #c9e85b; }
+button, a, input, select { transition-duration: .2s; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 3px;
+}
+
+@keyframes route-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes surface-enter {
+  from { opacity: 0; transform: translateY(-5px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .stat-card:hover, .hotel-home-inventory:hover, .event-management:hover {
+    border-color: rgba(121,102,216,.22);
+    box-shadow: 0 12px 30px rgba(25,27,26,.075);
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+  .route-transition { animation: none; }
+  .profile-menu, .top-popover { animation: none; }
+}
 .cancel-booking-button {
   background:#d65e43;
   color:white;
